@@ -1,0 +1,12 @@
+{
+  "apps": [
+    {
+      "name": "deployment",
+      "script": "deploy.sh",
+      "interpreter": "bash",
+      "cwd": "./",
+      "exec_mode": "fork",
+      "autorestart": false
+    }
+  ]
+}

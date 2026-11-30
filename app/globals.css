@@ -119,12 +119,25 @@
   * {
     @apply border-border outline-ring/50;
   }
+  html {
+    min-height: 100%;
+    background: #0b0909;
+  }
   body {
-    @apply bg-background text-foreground;
+    @apply text-foreground;
+    min-height: 100dvh;
+    background: #0b0909;
+    padding: env(safe-area-inset-top, 0px) env(safe-area-inset-right, 0px) env(safe-area-inset-bottom, 0px) env(safe-area-inset-left, 0px);
   }
 }
 
 @layer utilities {
+  /* Account for body safe-area padding without adding an extra screen scroll. */
+  body .min-h-screen,
+  body .min-h-dvh {
+    min-height: calc(100dvh - env(safe-area-inset-top, 0px) - env(safe-area-inset-bottom, 0px));
+  }
+
   .scrollbar-shadcn {
     scrollbar-width: thin;
     scrollbar-color: var(--border) transparent;

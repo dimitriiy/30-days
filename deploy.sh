@@ -28,7 +28,8 @@ if pm2 describe website >/dev/null 2>&1; then
   pm2 delete website
 fi
 
-env -u FREE_URL -u FREE_PASSWORD \
+# The webhook inherits Next.js's env-loaded flag; the new website must read .env again.
+env -u FREE_URL -u FREE_PASSWORD -u __NEXT_PROCESSED_ENV \
   pm2 start pm2.json --only website
 
 printf 'Reloading Telegram bot...\n'
