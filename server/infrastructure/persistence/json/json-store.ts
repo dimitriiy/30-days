@@ -10,6 +10,7 @@ interface Data {
   users: Record<string, User>;
   subscribers: number[];
   workoutProgress?: Record<string, Record<string, { done: boolean; comment: string }>>;
+  free?: { url: string; password: string };
 }
 
 const defaultData: Data = {

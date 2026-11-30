@@ -14,6 +14,7 @@ export async function proxy(request: NextRequest) {
   if (
     pathname === "/api/auth/login" ||
     pathname === "/api/auth/register" ||
+    pathname === "/api/free" ||
     pathname === "/api/github-webhook"
   ) {
     return NextResponse.next();
