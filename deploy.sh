@@ -23,16 +23,7 @@ yarn test:bot
 printf 'Building the website...\n'
 yarn build
 
-printf 'Recreating website process...\n'
-if pm2 describe website >/dev/null 2>&1; then
-  pm2 delete website
-fi
-
-# The webhook inherits Next.js's env-loaded flag; the new website must read .env again.
-env -u FREE_URL -u FREE_PASSWORD -u __NEXT_PROCESSED_ENV \
-  pm2 start pm2.json --only website
-
-printf 'Reloading Telegram bot...\n'
-pm2 startOrReload pm2.json --only telegram-bot --update-env
+printf 'Reloading project processes from pm2.json...\n'
+pm2 startOrReload pm2.json --update-env
 pm2 save
 pm2 ls
