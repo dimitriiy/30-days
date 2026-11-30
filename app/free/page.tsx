@@ -39,11 +39,21 @@ export default function FreePage() {
   return (
     <main className="workouts-theme flex min-h-dvh items-center justify-center bg-[var(--workout-bg)] px-5 text-[var(--workout-text)]">
       {url ? (
-        <div className="flex max-w-full flex-col items-center gap-4 text-center">
-          <a href={url} className="max-w-full break-all text-xl font-semibold text-[var(--workout-accent)] underline underline-offset-4" rel="noopener noreferrer" target="_blank">{url}</a>
-          <button type="button" onClick={handleCopy} className="h-12 rounded-xl bg-[var(--workout-accent)] px-6 font-bold text-[var(--workout-on-accent)]">Скопировать</button>
-          {copyMessage && <p role="status" className="text-sm text-[var(--workout-muted)]">{copyMessage}</p>}
-          <QRCodeSVG value={url} size={224} marginSize={4} title="QR-код ссылки" />
+        <div className="flex w-full max-w-sm flex-col items-center gap-8 py-10 text-center">
+          <h1 className="text-2xl font-bold">Как подключить прокси</h1>
+          <section className="space-y-4">
+            <h2 className="text-lg font-semibold">1. Перейдите по ссылке</h2>
+            <a href={url} className="inline-flex min-h-12 items-center justify-center rounded-xl bg-[var(--workout-accent)] px-6 font-bold text-[var(--workout-on-accent)]" rel="noopener noreferrer" target="_blank">Открыть ссылку</a>
+          </section>
+          <section className="space-y-4">
+            <h2 className="text-lg font-semibold">2. Отсканируйте QR-код</h2>
+            <QRCodeSVG value={url} size={224} marginSize={4} title="QR-код ссылки" className="mx-auto" />
+          </section>
+          <section className="w-full border-t border-[var(--workout-border)] pt-6">
+            <h2 className="text-sm text-[var(--workout-muted)]">3. Или скопируйте ссылку</h2>
+            <button type="button" onClick={handleCopy} className="mt-3 rounded-xl border border-[var(--workout-border)] px-5 py-2 text-sm font-semibold">Скопировать</button>
+            {copyMessage && <p role="status" className="mt-2 text-sm text-[var(--workout-muted)]">{copyMessage}</p>}
+          </section>
         </div>
       ) : (
         <form onSubmit={handleSubmit} className="w-full max-w-sm space-y-4 text-center">

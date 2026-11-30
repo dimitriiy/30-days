@@ -1,7 +1,5 @@
 import { NextResponse } from "next/server";
 
-import { ensureJsonStore } from "@/server/infrastructure/persistence/json/json-store";
-
 export async function POST(request: Request) {
   const body: unknown = await request.json().catch(() => null);
   const password = typeof body === "object" && body !== null && "password" in body
@@ -12,20 +10,20 @@ export async function POST(request: Request) {
     return NextResponse.json({ error: "Введите пароль" }, { status: 400 });
   }
 
-  const { free } = (await ensureJsonStore()).data;
-  if (!free?.password || !free.url) {
+  const { FREE_URL: url, FREE_PASSWORD: expectedPassword } = process.env;
+  if (!expectedPassword || !url) {
     return NextResponse.json({ error: "Ссылка не настроена" }, { status: 503 });
   }
-  if (password !== free.password) {
+  if (password !== expectedPassword) {
     return NextResponse.json({ error: "Неверный пароль" }, { status: 401 });
   }
 
   try {
-    const url = new URL(free.url);
-    if (!["http:", "https:", "tg:"].includes(url.protocol)) throw new Error("Invalid protocol");
+    const protocol = new URL(url).protocol;
+    if (!["http:", "https:", "tg:"].includes(protocol)) throw new Error("Invalid protocol");
   } catch {
     return NextResponse.json({ error: "Ссылка не настроена" }, { status: 503 });
   }
 
-  return NextResponse.json({ url: free.url }, { headers: { "Cache-Control": "no-store" } });
+  return NextResponse.json({ url }, { headers: { "Cache-Control": "no-store" } });
 }
