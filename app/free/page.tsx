@@ -4,6 +4,7 @@ import { useState, type FormEvent } from "react";
 import { QRCodeSVG } from "qrcode.react";
 
 import { unlockFreeLink } from "./api";
+import { copyLink } from "./clipboard";
 import "../workouts/workouts.css";
 
 export default function FreePage() {
@@ -12,14 +13,12 @@ export default function FreePage() {
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(false);
   const [copyMessage, setCopyMessage] = useState("");
+  const [manualCopy, setManualCopy] = useState(false);
 
   async function handleCopy() {
-    try {
-      await navigator.clipboard.writeText(url);
-      setCopyMessage("Скопировано");
-    } catch {
-      setCopyMessage("Не удалось скопировать");
-    }
+    const copied = await copyLink(url);
+    setManualCopy(!copied);
+    setCopyMessage(copied ? "Скопировано" : "Браузер запретил копирование. Скопируйте ссылку из поля ниже.");
   }
 
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
@@ -46,13 +45,14 @@ export default function FreePage() {
             <a href={url} className="inline-flex min-h-12 items-center justify-center rounded-xl bg-[var(--workout-accent)] px-6 font-bold text-[var(--workout-on-accent)]" rel="noopener noreferrer" target="_blank">Открыть ссылку</a>
           </section>
           <section className="space-y-4">
-            <h2 className="text-lg font-semibold">2. Отсканируйте QR-код</h2>
+            <h2 className="text-lg font-semibold">2. Или отсканируйте QR-код</h2>
             <QRCodeSVG value={url} size={224} marginSize={4} title="QR-код ссылки" className="mx-auto" />
           </section>
           <section className="w-full border-t border-[var(--workout-border)] pt-6">
             <h2 className="text-sm text-[var(--workout-muted)]">3. Или скопируйте ссылку</h2>
             <button type="button" onClick={handleCopy} className="mt-3 rounded-xl border border-[var(--workout-border)] px-5 py-2 text-sm font-semibold">Скопировать</button>
             {copyMessage && <p role="status" className="mt-2 text-sm text-[var(--workout-muted)]">{copyMessage}</p>}
+            {manualCopy && <textarea aria-label="Ссылка для ручного копирования" readOnly value={url} onFocus={(event) => event.currentTarget.select()} className="mt-3 w-full rounded-xl border border-[var(--workout-border)] bg-[var(--workout-card)] p-3 text-sm" />}
           </section>
         </div>
       ) : (

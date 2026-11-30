@@ -1,6 +1,5 @@
 import { NextResponse } from "next/server";
 
-console.log(process.env);
 export async function POST(request: Request) {
   const body: unknown = await request.json().catch(() => null);
   const password =
@@ -11,8 +10,6 @@ export async function POST(request: Request) {
   if (typeof password !== "string" || !password) {
     return NextResponse.json({ error: "Введите пароль" }, { status: 400 });
   }
-
-  console.log(process.env);
 
   const { FREE_URL: url, FREE_PASSWORD: expectedPassword } = process.env;
   if (!expectedPassword) {
