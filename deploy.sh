@@ -23,7 +23,15 @@ yarn test:bot
 printf 'Building the website...\n'
 yarn build
 
-printf 'Reloading project processes from pm2.json...\n'
-pm2 startOrReload pm2.json --update-env
+printf 'Recreating website process...\n'
+if pm2 describe website >/dev/null 2>&1; then
+  pm2 delete website
+fi
+
+env -u FREE_URL -u FREE_PASSWORD \
+  pm2 start pm2.json --only website
+
+printf 'Reloading Telegram bot...\n'
+pm2 startOrReload pm2.json --only telegram-bot --update-env
 pm2 save
 pm2 ls
