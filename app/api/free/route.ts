@@ -22,7 +22,7 @@ export async function POST(request: Request) {
 
   try {
     const url = new URL(free.url);
-    if (url.protocol !== "http:" && url.protocol !== "https:") throw new Error("Invalid protocol");
+    if (!["http:", "https:", "tg:"].includes(url.protocol)) throw new Error("Invalid protocol");
   } catch {
     return NextResponse.json({ error: "Ссылка не настроена" }, { status: 503 });
   }

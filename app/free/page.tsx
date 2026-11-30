@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, type FormEvent } from "react";
+import { QRCodeSVG } from "qrcode.react";
 
 import { unlockFreeLink } from "./api";
 import "../workouts/workouts.css";
@@ -42,6 +43,7 @@ export default function FreePage() {
           <a href={url} className="max-w-full break-all text-xl font-semibold text-[var(--workout-accent)] underline underline-offset-4" rel="noopener noreferrer" target="_blank">{url}</a>
           <button type="button" onClick={handleCopy} className="h-12 rounded-xl bg-[var(--workout-accent)] px-6 font-bold text-[var(--workout-on-accent)]">Скопировать</button>
           {copyMessage && <p role="status" className="text-sm text-[var(--workout-muted)]">{copyMessage}</p>}
+          <QRCodeSVG value={url} size={224} marginSize={4} title="QR-код ссылки" />
         </div>
       ) : (
         <form onSubmit={handleSubmit} className="w-full max-w-sm space-y-4 text-center">

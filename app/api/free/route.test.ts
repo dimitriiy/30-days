@@ -27,6 +27,10 @@ test("free link is returned only for the configured password", async () => {
     assert.equal(allowed.status, 200);
     assert.deepEqual(await allowed.json(), { url: data.free.url });
 
+    const tgUrl = "tg://resolve?domain=example";
+    await writeFile(DB_PATH, JSON.stringify({ ...data, free: { ...data.free, url: tgUrl } }));
+    assert.deepEqual(await (await POST(request("secret"))).json(), { url: tgUrl });
+
     await writeFile(DB_PATH, JSON.stringify({ ...data, free: { ...data.free, url: "javascript:alert(1)" } }));
     assert.equal((await POST(request("secret"))).status, 503);
   } finally {
