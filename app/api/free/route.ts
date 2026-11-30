@@ -11,8 +11,11 @@ export async function POST(request: Request) {
   }
 
   const { FREE_URL: url, FREE_PASSWORD: expectedPassword } = process.env;
-  if (!expectedPassword || !url) {
-    return NextResponse.json({ error: "Ссылка не настроена" }, { status: 503 });
+  if (!expectedPassword) {
+    return NextResponse.json({ error: "Пароль не задан" }, { status: 503 });
+  }
+  if (!url) {
+    return NextResponse.json({ error: "Ссылка не задана" }, { status: 503 });
   }
   if (password !== expectedPassword) {
     return NextResponse.json({ error: "Неверный пароль" }, { status: 401 });
@@ -22,7 +25,7 @@ export async function POST(request: Request) {
     const protocol = new URL(url).protocol;
     if (!["http:", "https:", "tg:"].includes(protocol)) throw new Error("Invalid protocol");
   } catch {
-    return NextResponse.json({ error: "Ссылка не настроена" }, { status: 503 });
+    return NextResponse.json({ error: "Ссылка указана неверно" }, { status: 503 });
   }
 
   return NextResponse.json({ url }, { headers: { "Cache-Control": "no-store" } });
