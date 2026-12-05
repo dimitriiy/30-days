@@ -55,11 +55,14 @@ export function habitProgress(habit: Habit, date: string): string {
   const status = day < 1 ? `Начнётся ${habit.startDate}` : day > 30 ? "30 дней завершены" : `День ${day} из 30`;
   const icons = Array.from({ length: 30 }, (_, index) => {
     const itemDate = new Date((dayNumber(habit.startDate) + index) * 86_400_000).toISOString().slice(0, 10);
-    if (habit.results[itemDate] === true) return "☑️";
+    if (habit.results[itemDate] === true) return "🟩";
     if (habit.results[itemDate] === false) return "❌";
-    return itemDate <= date ? "⬜" : "▫️";
+    return "⬜";
   });
-  const rows = [0, 1, 2].map((row) => `${String(row * 10 + 1).padStart(2, "0")}–${(row + 1) * 10}  ${icons.slice(row * 10, row * 10 + 10).join(" ")}`);
+  const rows = [0, 1, 2, 3].map((week) => `Нед ${week + 1}  ${icons.slice(week * 7, week * 7 + 7).join(" ")}`);
+  rows.push(`Доп.   ${icons.slice(28).join(" ")}`);
+  const filled = Math.ceil(stats.done / 3);
+  const bar = "🟩".repeat(filled) + "⬜".repeat(10 - filled);
   return [
     "📊 Прогресс привычки",
     `🎯 ${habit.title}`,
@@ -67,8 +70,9 @@ export function habitProgress(habit: Habit, date: string): string {
     "",
     ...rows,
     "",
-    `☑️ Выполнено: ${stats.done}  ·  ❌ Не выполнено: ${stats.missed}  ·  ⬜ Без ответа: ${stats.unanswered}`,
-    "▫️ — будущие дни",
+    `${bar} ${Math.round(stats.done / 30 * 100)}%`,
+    "",
+    `🟩 Выполнено: ${stats.done}  ·  ❌ Не выполнено: ${stats.missed}  ·  ⬜ Без ответа: ${stats.unanswered}`,
     "",
     `🔔 Напоминание: ${habit.reminderTime}  ·  📝 Отметка: ${habit.checkTime}`,
   ].join("\n");

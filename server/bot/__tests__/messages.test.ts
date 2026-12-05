@@ -9,22 +9,33 @@ test("habit reminder contains only the title", () => {
   assert.equal(habitReminder(habit), "🔔 Привычка на сегодня\n\nЧитать");
 });
 
-test("progress shows a 30-day checkbox grid and correct totals", () => {
+test("progress shows four weeks, extra days, and a proportional bar", () => {
   const habit: Habit = {
     id: "one",
     title: "Говорить чётко и понятно",
     startDate: "2026-06-01",
     reminderTime: "09:00",
     checkTime: "21:00",
-    results: { "2026-06-01": true, "2026-06-02": false },
+    results: { "2026-06-01": true, "2026-06-02": true },
   };
   const text = habitProgress(habit, "2026-06-03");
   assert.match(text, /🎯 Говорить чётко и понятно/);
-  assert.match(text, /01–10  ☑️ ❌ ⬜ ▫️/);
-  assert.match(text, /☑️ Выполнено: 1  ·  ❌ Не выполнено: 1  ·  ⬜ Без ответа: 1/);
+  assert.ok(text.includes("Нед 1  🟩 🟩 ⬜ ⬜ ⬜ ⬜ ⬜"));
+  for (const week of [2, 3, 4]) assert.ok(text.includes(`Нед ${week}  ⬜ ⬜ ⬜ ⬜ ⬜ ⬜ ⬜`));
+  assert.ok(text.includes("Доп.   ⬜ ⬜"));
+  assert.match(text, /🟩⬜{9} 7%/);
+  assert.match(text, /🟩 Выполнено: 2  ·  ❌ Не выполнено: 0  ·  ⬜ Без ответа: 1/);
   assert.match(text, /🔔 Напоминание: 09:00  ·  📝 Отметка: 21:00/);
-  assert.equal((text.match(/–10|–20|–30/g) ?? []).length, 3);
   assert.ok(text.length < 4096);
+
+  habit.results = { ...habit.results, "2026-06-07": true, "2026-06-08": false, "2026-06-28": true, "2026-06-29": true, "2026-06-30": false };
+  const finished = habitProgress(habit, "2026-06-30");
+  assert.ok(finished.includes("Нед 1  🟩 🟩 ⬜ ⬜ ⬜ ⬜ 🟩"));
+  assert.ok(finished.includes("Нед 2  ❌ ⬜ ⬜ ⬜ ⬜ ⬜ ⬜"));
+  assert.ok(finished.includes("Нед 4  ⬜ ⬜ ⬜ ⬜ ⬜ ⬜ 🟩"));
+  assert.ok(finished.includes("Доп.   🟩 ❌"));
+  assert.match(finished, /🟩🟩⬜{8} 17%/);
+  assert.match(finished, /🟩 Выполнено: 5  ·  ❌ Не выполнено: 2  ·  ⬜ Без ответа: 23/);
 });
 
 test("result keeps the habit title and invites correction", () => {

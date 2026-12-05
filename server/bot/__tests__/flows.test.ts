@@ -127,8 +127,8 @@ test("habit creation validates order, daily check can be corrected, progress is 
   assert.ok(bot.edited.at(-1)?.options && JSON.stringify(bot.edited.at(-1)?.options).includes("callback_data"));
   await bot.message("/progress");
   assert.match(bot.sent.at(-1)!.text, /Выполнено: 1/);
-  assert.match(bot.sent.at(-1)!.text, /01–10  ☑️/);
-  assert.match(bot.sent.at(-1)!.text, /▫️ — будущие дни/);
+  assert.match(bot.sent.at(-1)!.text, /Нед 1  🟩 ⬜ ⬜ ⬜ ⬜ ⬜ ⬜/);
+  assert.match(bot.sent.at(-1)!.text, /🟩⬜{9} 3%/);
   await bot.message("/stop");
   assert.equal((await store.readSubscribers())[0].active, false);
 });
