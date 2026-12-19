@@ -1,0 +1,151 @@
+import { expect, test } from "@playwright/test";
+import { lessons, modules } from "../app/guitar/course-data";
+
+// Run against a local Next server. Progress requests never touch the shared record.
+const url = `${process.env.GUITAR_TEST_URL ?? "http://127.0.0.1:8080"}/guitar`;
+
+test.beforeEach(async ({ page }) => {
+  const completed = new Set<number>();
+  await page.route("**/api/guitar/progress", route => {
+    if (route.request().method() === "PUT") {
+      const { id, done } = route.request().postDataJSON();
+      if (done) completed.add(id); else completed.delete(id);
+    }
+    return route.fulfill({ json: { completed: [...completed] } });
+  });
+  await page.goto(url);
+});
+
+test("каждый урок: раскрытие, варианты, шаги, гриф и воспроизведение", async ({ page }) => {
+  test.setTimeout(120_000);
+  const errors: string[] = [];
+  page.on("pageerror", error => errors.push(error.message));
+  const diagram = page.getByRole("region", { name: "Интерактивная схема" });
+  for (const lesson of lessons) {
+    await expect(page.getByRole("heading", { name: lesson.title, exact: true })).toBeVisible();
+    const detail = page.getByText(lesson.theoryDetail, { exact: true });
+    await expect(detail).toBeHidden();
+    await page.getByText("Разобрать подробнее", { exact: true }).press("Enter");
+    await expect(detail).toBeVisible();
+    if (lesson.workshop) {
+      await page.getByText(`Расширенный урок: ${lesson.workshop.title}`, { exact: true }).press("Enter");
+      await expect(page.getByText(lesson.workshop.challenge, { exact: false }).last()).toBeVisible();
+      const answer = page.getByText(lesson.workshop.answer, { exact: true });
+      await expect(answer).toBeHidden();
+      await page.getByText("Сверить ответ", { exact: true }).press("Enter");
+      await expect(answer).toBeVisible();
+    }
+    for (const example of lesson.diagram.examples) {
+      if (lesson.diagram.examples.length > 1) await diagram.getByRole("button", { name: example.title, exact: true }).click();
+      if (example.string) {
+        const board = diagram.getByRole("group", { name: `Гриф: ${example.string}-я струна` });
+        for (const note of await board.getByRole("button").all()) {
+          await note.press("Enter");
+          await expect(note).toHaveAttribute("aria-pressed", "true");
+        }
+      } else {
+        await expect(diagram.locator(".guitar-fretboard")).toHaveCount(0);
+      }
+      const steps = diagram.getByRole("group", { name: example.title, exact: true }).getByRole("button");
+      await expect(steps).toHaveCount(example.steps.length);
+      for (const [i, step] of example.steps.entries()) {
+        await steps.nth(i).press("Enter");
+        await expect(steps.nth(i)).toHaveAttribute("aria-pressed", "true");
+        if (step.detail) await expect(diagram.getByText(step.detail, { exact: true })).toBeVisible();
+      }
+      const play = diagram.getByRole("button", { name: "Послушать пример" });
+      if (example.steps.some(step => step.pitches?.length)) {
+        await play.press("Enter");
+        await expect(steps.first()).toHaveAttribute("aria-pressed", "true");
+        await diagram.getByRole("button", { name: "Остановить" }).press("Enter");
+        await expect(play).toBeVisible();
+        await expect(diagram.getByRole("status")).toHaveCount(0);
+      } else await expect(play).toHaveCount(0);
+    }
+    if (lesson !== lessons.at(-1)) await page.getByRole("button", { name: "Следующий урок" }).click();
+  }
+  expect(errors).toEqual([]);
+});
+
+test("круг переносит цепочку, не путая параллельный минор с тоникой", async ({ page }) => {
+  await page.getByRole("button", { name: /Аккорды и гармония/ }).click();
+  await page.getByRole("button", { name: /Четыре такта гармонии/ }).click();
+  const circle = page.getByRole("region", { name: "Кварто-квинтовый круг" });
+  await expect(circle.getByRole("button")).toHaveCount(12);
+  await expect(circle).toContainText("C → F → G → C");
+  await circle.getByRole("button", { name: "G / Em", exact: true }).press("Enter");
+  await expect(circle).toContainText("G и Em: 1 ♯");
+  await expect(circle).toContainText("G → C → D → G");
+  await circle.getByRole("button", { name: "D♭ / B♭m", exact: true }).click();
+  await expect(circle).toContainText("D♭ → G♭ → A♭ → D♭");
+});
+
+test("шесть тестов: пять ответов, объяснения, результат и повтор без изменения прогресса", async ({ page }) => {
+  for (const unit of modules) {
+    await page.getByRole("button", { name: new RegExp(unit.title) }).click();
+    await expect(page.getByText(/^Тест по модулю/)).toHaveCount(0);
+    await page.getByRole("button", { name: new RegExp(unit.lessons.at(-1)!.title) }).click();
+    await page.getByText(`Тест по модулю «${unit.title}» · 5 вопросов`).press("Enter");
+    await expect(page.locator("fieldset")).toHaveCount(5);
+    for (const [i, [prompt, options, correct, explanation]] of unit.quiz.entries()) {
+      const field = page.getByRole("group", { name: `${i + 1}. ${prompt}`, exact: true });
+      await field.getByRole("button", { name: options[i ? correct : (correct + 1) % 3], exact: true }).click();
+      await expect(field.getByRole("status")).toContainText(explanation);
+      if (!i) await expect(field.getByRole("status")).toContainText(`Правильный ответ: ${options[correct]}`);
+    }
+    await expect(page.getByText("Результат: 4 из 5")).toBeVisible();
+    await page.getByRole("button", { name: "Пройти заново" }).click();
+    await expect(page.getByText(/Результат:/)).toHaveCount(0);
+    await expect(page.locator("fieldset button:enabled")).toHaveCount(15);
+    await expect(page.getByRole("checkbox", { name: "Урок выполнен" })).not.toBeChecked();
+  }
+});
+
+test("плеер даёт бас на весь средний такт и сам останавливается", async ({ page }) => {
+  await page.getByRole("button", { name: /Психоделический рок/ }).click();
+  const events = await page.evaluateHandle(() => {
+    const notes: { hz: number; start: number; duration?: number }[] = [];
+    const start = OscillatorNode.prototype.start;
+    const stop = OscillatorNode.prototype.stop;
+    const indices = new WeakMap<OscillatorNode, number>();
+    OscillatorNode.prototype.start = function (when = 0) {
+      indices.set(this, notes.length);
+      notes.push({ hz: this.frequency.value, start: when });
+      start.call(this, when);
+    };
+    OscillatorNode.prototype.stop = function (when = 0) {
+      const index = indices.get(this);
+      if (index !== undefined && when) notes[index].duration = when - notes[index].start;
+      stop.call(this, when);
+    };
+    return notes;
+  });
+  const play = page.getByRole("button", { name: "Послушать пример" });
+  await play.click();
+  await expect(page.getByRole("button", { name: "Остановить" })).toBeVisible();
+  await expect.poll(() => events.evaluate(notes => notes.length)).toBe(11);
+  const notes = await events.jsonValue();
+  const bass = notes.filter(note => Math.abs(note.hz - 82.41) < 0.1);
+  expect(bass).toHaveLength(3);
+  for (const [i, note] of bass.entries()) {
+    expect(note.start - bass[0].start).toBeCloseTo(i * note.duration!, 5);
+  }
+  const middleBar = notes.filter(note => note.start >= bass[1].start && note.start < bass[2].start);
+  expect(middleBar).toEqual([bass[1]]);
+  await expect(play).toBeVisible({ timeout: 10_000 });
+});
+
+test("на телефоне работают содержание, навигация и отметка урока", async ({ page }) => {
+  await page.setViewportSize({ width: 375, height: 812 });
+  await page.getByRole("button", { name: "Начать курс" }).click();
+  await page.getByRole("checkbox", { name: "Урок выполнен" }).check();
+  await expect(page.getByText("1 из 24 уроков")).toBeVisible();
+  await page.getByRole("button", { name: "Продолжить курс" }).click();
+  await expect(page.getByRole("heading", { name: lessons[1].title })).toBeVisible();
+  await page.getByRole("button", { name: "Содержание курса" }).click();
+  await page.getByRole("button", { name: /Основы тяжёлых риффов/ }).click();
+  await page.getByRole("button", { name: /Акценты внутри 4\/4/ }).click();
+  await expect(page.getByRole("navigation", { name: "Содержание курса" })).toBeHidden();
+  await page.getByRole("button", { name: "Назад" }).click();
+  await expect(page.getByRole("heading", { name: lessons[10].title })).toBeVisible();
+});

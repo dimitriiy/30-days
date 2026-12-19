@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { Activity, ArrowRight, Dumbbell } from "lucide-react";
+import { Activity, ArrowRight, Dumbbell, Guitar } from "lucide-react";
 import "./workouts/workouts.css";
 
 export default function Home() {
@@ -12,6 +12,7 @@ export default function Home() {
         <h1 className="mt-3 text-5xl font-extrabold leading-tight tracking-tight">Сильнее.<br />Каждый раз.</h1>
         <p className="mt-5 max-w-sm text-base leading-relaxed text-[var(--workout-muted)]">30 тренировок с гантелями дома. 20–22 минуты, понятный план и твой личный прогресс.</p>
         <Link href="/workouts" className="mt-9 flex h-15 w-full items-center justify-center gap-2 rounded-2xl bg-[var(--workout-accent)] font-bold text-[var(--workout-on-accent)]">Открыть программу <ArrowRight size={20} /></Link>
+        <Link href="/guitar" className="mt-4 inline-flex items-center gap-2 text-sm font-semibold text-[var(--workout-text)] hover:underline"><Guitar size={17} aria-hidden="true" /> Гитарная мастерская <ArrowRight size={15} aria-hidden="true" /></Link>
       </div>
     </main>
   );
