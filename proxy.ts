@@ -1,6 +1,8 @@
 import { cookies } from "next/headers";
 import { type NextRequest, NextResponse } from "next/server";
+
 import { AUTH_TOKEN_KEY } from "./app/api/auth/consts";
+import { speechCacheControl } from "./server/speech/access";
 
 const publicPaths = ["/api/"];
 
@@ -10,6 +12,12 @@ function isPublicPath(pathname: string): boolean {
 
 export async function proxy(request: NextRequest) {
   const { pathname } = request.nextUrl;
+
+  if (pathname === "/speech" || pathname.startsWith("/speech/")) {
+    const response = NextResponse.next();
+    response.headers.set("Cache-Control", speechCacheControl);
+    return response;
+  }
 
   if (
     pathname === "/api/auth/login" ||
@@ -36,5 +44,5 @@ export async function proxy(request: NextRequest) {
 }
 
 export const config = {
-  matcher: ["/api/:path*", "/dashboard/:path*", "/profile/:path*"],
+  matcher: ["/api/:path*", "/dashboard/:path*", "/profile/:path*", "/speech/:path*"],
 };

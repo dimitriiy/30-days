@@ -20,6 +20,19 @@ You can start editing the page by modifying `app/page.tsx`. The page auto-update
 
 This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
 
+## Закрытая страница курса речи
+
+Страница: `/speech`. Вход использует тот же `FREE_PASSWORD`, что и страница Telegram-прокси (`/free`). Сессия подписывается через существующий `AUTH_SECRET` (не менее 32 символов) и запоминается на 30 дней. Эти переменные задаются в серверном окружении или локальном `.env.local`, не в Git. На продакшене используйте HTTPS.
+
+Положите сжатые файлы в `.private/speech/` от корня запущенного приложения:
+
+- `2026-12-03.mp4` — выступление про регби.
+- `2026-12-15.mp4` — выступление про приём убеждения.
+
+Если файлы хранятся вне каталога приложения, укажите абсолютный путь к папке в `SPEECH_COURSE_VIDEO_DIR`. У процесса сайта должны быть права на чтение. Не выкладывайте видео в `public/`: плееры получают записи через защищённые маршруты с поддержкой перемотки.
+
+Проверка раздачи: `node --import tsx --test app/speech/video/route.test.ts`.
+
 ## Learn More
 
 To learn more about Next.js, take a look at the following resources:

@@ -49,3 +49,8 @@ next-env.d.ts
 db.json
 bot-data.json
 system-design.pdf
+
+# Private speech course recordings
+/.private/speech/
+/IMG_2001.mp4
+/IMG_2036.mp4
