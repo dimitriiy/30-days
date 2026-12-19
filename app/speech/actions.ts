@@ -12,7 +12,9 @@ export async function loginSpeech(_previousError: string, form: FormData): Promi
 
   (await cookies()).set(speechCookie, session.token, {
     httpOnly: true,
-    secure: process.env.NODE_ENV === "production",
+    // Сайт раздаётся по HTTP (pm2, next start): Secure-cookie браузер
+    // отбросит и каждое видео будет отдавать 401.
+    secure: false,
     sameSite: "lax",
     path: "/speech",
     maxAge: speechSessionMaxAge,
