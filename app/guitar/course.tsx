@@ -8,6 +8,7 @@ import { FifthsCircle } from "./fifths-circle";
 import { ModuleQuiz } from "./module-quiz";
 import { LessonDiagram } from "./diagrams";
 import { useCourseProgress } from "./progress";
+import { songExamples } from "./song-examples";
 
 const formatNumber = (number: number) => String(number).padStart(2, "0");
 
@@ -115,6 +116,19 @@ function LessonPractice({ lesson }: { lesson: Lesson }) {
   );
 }
 
+function LessonSong({ example }: { example: (typeof songExamples)[number] }) {
+  const { song: [title, url], fragment, listen, apply, source } = example;
+  return (
+    <section className="guitar-panel guitar-practice guitar-theory" aria-labelledby="lesson-song-title">
+      <h3 id="lesson-song-title"><strong>Как это звучит в песне</strong></h3>
+      <p><a className="underline underline-offset-2" href={url} target="_blank" rel="noreferrer">{title} · Songsterr</a> — {fragment}</p>
+      <p><strong>Что услышать. </strong>{listen}</p>
+      <p><strong>Как применить в своей песне. </strong>{apply}</p>
+      {source && <p><a className="underline underline-offset-2" href={source[1]} target="_blank" rel="noreferrer">{source[0]}</a></p>}
+    </section>
+  );
+}
+
 function CourseProgress({ count, status, reload }: { count: number; status: ReturnType<typeof useCourseProgress>["status"]; reload: () => void }) {
   const total = lessons.length;
   const pending = status === "loading" || status === "load-error";
@@ -198,10 +212,15 @@ export function GuitarCourse() {
               <LessonDiagram key={lesson.id} diagram={lesson.diagram} />
             </div>
             <LessonPractice lesson={lesson} />
+            <LessonSong example={songExamples[lesson.id]} />
             {lesson.id === 7 && <FifthsCircle />}
             {modules[moduleIndex].lessons.at(-1) === lesson && (
               <ModuleQuiz key={lesson.id} title={modules[moduleIndex].title} questions={modules[moduleIndex].quiz} />
             )}
+            <section className="guitar-panel guitar-practice guitar-theory" aria-labelledby="lesson-takeaway-title">
+              <h3 id="lesson-takeaway-title"><strong>Главная мысль урока</strong></h3>
+              <p>{lesson.takeaway}</p>
+            </section>
             <div className="guitar-completion">
               <label className="guitar-complete-label">
                 <input type="checkbox" checked={done} disabled={status !== "ready" && status !== "save-error"} onChange={event => { void mark(active, event.currentTarget.checked); }} />

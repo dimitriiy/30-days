@@ -1,5 +1,6 @@
 import { expect, test } from "@playwright/test";
 import { lessons, modules } from "../app/guitar/course-data";
+import { songExamples } from "../app/guitar/song-examples";
 
 // Run against a local Next server. Progress requests never touch the shared record.
 const url = `${process.env.GUITAR_TEST_URL ?? "http://127.0.0.1:8080"}/guitar`;
@@ -23,6 +24,15 @@ test("каждый урок: раскрытие, варианты, шаги, г�
   const diagram = page.getByRole("region", { name: "Интерактивная схема" });
   for (const lesson of lessons) {
     await expect(page.getByRole("heading", { name: lesson.title, exact: true })).toBeVisible();
+    const song = page.getByRole("region", { name: "Как это звучит в песне", exact: true });
+    const example = songExamples[lesson.id];
+    await expect(song.getByRole("link", { name: `${example.song[0]} · Songsterr`, exact: true })).toHaveAttribute("href", example.song[1]);
+    await expect(song).toContainText(example.fragment);
+    await expect(song).toContainText(example.listen);
+    await expect(song).toContainText(example.apply);
+    const takeaway = page.getByRole("region", { name: "Главная мысль урока", exact: true });
+    await expect(takeaway).toHaveCount(1);
+    await expect(takeaway.getByText(lesson.takeaway, { exact: true })).toBeVisible();
     const detail = page.getByText(lesson.theoryDetail, { exact: true });
     await expect(detail).toBeHidden();
     await page.getByText("Разобрать подробнее", { exact: true }).press("Enter");
@@ -65,6 +75,17 @@ test("каждый урок: раскрытие, варианты, шаги, г�
     if (lesson !== lessons.at(-1)) await page.getByRole("button", { name: "Следующий урок" }).click();
   }
   expect(errors).toEqual([]);
+});
+
+test("подписи отличают ля на пятом ладу от аккордов Em и E", async ({ page }) => {
+  const diagram = page.getByRole("region", { name: "Интерактивная схема" });
+  await diagram.getByRole("button", { name: "Шаг 4: 5", exact: true }).click();
+  await expect(diagram).toContainText("Струна 1, лад 5 · нота ля (A)");
+  await expect(page.getByText(lessons[0].theory, { exact: true })).toContainText("ля входит в гамму ми минор, но не входит в аккорд Em");
+  await page.getByRole("button", { name: /Аккорды и гармония/ }).click();
+  await diagram.getByRole("button", { name: "Шаг 2: E", exact: true }).click();
+  await expect(diagram).toContainText("Аккорд E · длительность в долях: 2");
+  await expect(page.getByRole("region", { name: "Главная мысль урока", exact: true })).toContainText(lessons[4].takeaway);
 });
 
 test("круг переносит цепочку, не путая параллельный минор с тоникой", async ({ page }) => {

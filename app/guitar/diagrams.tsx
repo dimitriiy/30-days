@@ -322,12 +322,12 @@ export function LessonDiagram({ diagram }: { diagram: Diagram }) {
       {hasAudio && (active !== null || fingering) && (
         <p className="guitar-step-detail">
           {step.fret !== undefined
-            ? `Лад ${step.fret} · ${fretNotes[step.fret as keyof typeof fretNotes]}`
+            ? `Струна ${string}, лад ${step.fret} · нота ${noteNames[fretNotes[step.fret as keyof typeof fretNotes]]} (${fretNotes[step.fret as keyof typeof fretNotes]})`
             : step.label === "—"
               ? step.backing
                 ? "Пауза в мелодии · бас звучит"
                 : "Пауза"
-              : step.label}
+              : fingering ? `Аккорд ${step.label}` : step.label}
           {" · длительность в долях: "}
           {step.beats ?? 1}
           {step.accent ? " · акцент" : ""}
