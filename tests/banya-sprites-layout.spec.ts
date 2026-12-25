@@ -27,5 +27,15 @@ for (const viewport of [{ width: 390, height: 844 }, { width: 1440, height: 900 
     await page.getByRole("textbox", { name: "Ответ" }).fill("зима");
     await page.getByRole("button", { name: "Ответить", exact: true }).click();
     await expect.poll(() => backdrop.evaluate(element => getComputedStyle(element, "::before").opacity)).toBe("1");
+
+    const greeting = page.getByText("С наступающим!", { exact: true });
+    await expect(greeting).toHaveCSS("opacity", "1");
+    const fitsInCloud = await greeting.evaluate(element => {
+      const range = document.createRange();
+      range.selectNodeContents(element);
+      const lines = range.getClientRects();
+      return lines.length === 1 && lines[0].width <= element.clientWidth * 0.9;
+    });
+    expect(fitsInCloud).toBe(true);
   });
 }
