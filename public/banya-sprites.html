@@ -303,6 +303,69 @@
         opacity: 0;
       }
     }
+    #invite,
+    #gift {
+      top: 42%;
+      padding: 3cqw;
+      border: 0.85cqw solid #490d2a;
+      border-radius: 6cqw;
+      background: #fff9e9;
+      box-shadow: 0 1cqw #490d2a;
+      text-align: center;
+    }
+    #invite {
+      left: 55%;
+      right: 3%;
+      font-size: max(12px, 4cqw);
+    }
+    #invite::before {
+      content: "";
+      position: absolute;
+      top: 5cqw;
+      left: -2.35cqw;
+      width: 3.2cqw;
+      height: 3.2cqw;
+      transform: rotate(45deg);
+      background: inherit;
+      border: solid #490d2a;
+      border-width: 0 0 0.85cqw 0.85cqw;
+    }
+    #invite p,
+    #gift p,
+    #gift h2 {
+      margin: 0;
+    }
+    #invite button {
+      margin-top: 2cqw;
+      min-width: 44px;
+      min-height: 44px;
+      padding: 1cqw 4cqw;
+    }
+    #gift {
+      left: 15%;
+      right: 15%;
+    }
+    #gift svg {
+      display: block;
+      width: 26cqw;
+      margin: 0 auto 2cqw;
+    }
+    #gift h2 {
+      font-size: 6cqw;
+      color: #b11c0e;
+    }
+    #gift p {
+      margin-top: 1.5cqw;
+      font-size: max(12px, 3.2cqw);
+      font-weight: normal;
+    }
+    #gift details {
+      margin-top: 2cqw;
+      font-size: max(12px, 3.6cqw);
+    }
+    #gift summary {
+      cursor: pointer;
+    }
     #again {
       bottom: 5%;
       left: 30%;
@@ -531,8 +594,26 @@
         maxlength="40"
       /><button>Ответить</button>
     </form>
-    <strong>С Новым<br />годом!</strong
-    ><button hidden id="again" onclick="location.reload()">Ещё раз</button>
+    <strong>С Новым<br />годом!</strong>
+    <section id="invite" aria-labelledby="invite-question" hidden>
+      <p id="invite-question"></p>
+      <button type="button" id="accept-invite" hidden>Да</button>
+    </section>
+    <section id="gift" aria-labelledby="gift-title" hidden>
+      <svg aria-hidden="true" viewBox="0 0 100 100" stroke="#490d2a" stroke-width="4" stroke-linejoin="round">
+        <path fill="#ffbc37" d="M50 32C24 34 15 21 24 11c8-9 22 2 26 21Zm0 0c26 2 35-11 26-21-8-9-22 2-26 21Z" />
+        <rect x="14" y="42" width="72" height="50" rx="8" fill="#e7493f" />
+        <rect x="8" y="30" width="84" height="20" rx="6" fill="#ff7662" />
+        <path fill="#ffbc37" d="M42 30h16v62H42z" />
+      </svg>
+      <h2 id="gift-title" tabindex="-1">Ты идешь в баню!</h2>
+      <p>Не является публичной офертой</p>
+      <details>
+        <summary>Что это всё значит?</summary>
+        <p>Это приглашение на тусу в бане! Дату согласуем со всеми.</p>
+      </details>
+    </section>
+    <button hidden id="again" onclick="location.reload()">Ещё раз</button>
   </main>
   <dialog aria-labelledby="rules-title">
     <b id="rules-title">Как решить ребус?</b>
@@ -628,8 +709,25 @@
     const riddle = document.querySelector("#riddle");
     const note = document.querySelector("#note");
     const normalize = (text) => text.trim().toLowerCase().replaceAll("ё", "е");
-    const name = new URLSearchParams(location.search).get("name") ?? "";
-    const card = cards.get(normalize(name));
+    const name = normalize(new URLSearchParams(location.search).get("name") ?? "");
+    const card = cards.get(name);
+    const invite = document.querySelector("#invite");
+    const accept = document.querySelector("#accept-invite");
+    const gift = document.querySelector("#gift");
+    const masculineNames = ["гева", "ярик", "саша", "эдик", "сережа"];
+    const question = document.querySelector("#invite-question");
+    if (masculineNames.includes(name)) {
+      question.textContent = "Парень, ты готов попариться?";
+    } else if (card && name !== "бонус") {
+      question.textContent = "Подруга, ты готова попариться?";
+    } else {
+      question.textContent = "Хотите попариться?";
+    }
+    accept.onclick = () => {
+      invite.hidden = true;
+      gift.hidden = false;
+      document.querySelector("#gift-title").focus();
+    };
 
     if (card) {
       const [, hint, ...pieces] = card;
@@ -689,7 +787,11 @@
       input.blur();
       depart();
       main.classList.add("win");
-      setTimeout(() => (document.querySelector("#again").hidden = false), 4300);
+      setTimeout(() => {
+        document.querySelector("#again").hidden = false;
+        invite.hidden = false;
+        setTimeout(() => (accept.hidden = false), 450);
+      }, 4300);
     };
   </script>
 </html>
