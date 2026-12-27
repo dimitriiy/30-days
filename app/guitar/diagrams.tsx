@@ -3,6 +3,8 @@
 import { useEffect, useRef, useState } from "react";
 import { AudioLines, Play, Square, Volume2 } from "lucide-react";
 import { fretNotes, type Diagram, type ExampleStep } from "./course-data";
+import { Tablature } from "./tablature";
+import { chordFrets } from "./tablature-data";
 
 const beatSeconds = 0.62;
 
@@ -114,20 +116,6 @@ function useExampleAudio() {
   return { play, stop, unavailable };
 }
 
-// Standard tuning, from the thickest string (6) to the thinnest (1).
-const chordFrets = new Map([
-  ["Em", "0 2 2 0 0 0"],
-  ["E", "0 2 2 1 0 0"],
-  ["C", "× 3 2 0 1 0"],
-  ["F", "× × 3 2 1 1"],
-  ["G", "3 2 0 0 0 3"],
-  ["Dm", "× × 0 2 3 1"],
-  ["Am", "× 0 2 2 1 0"],
-  ["D", "× × 0 2 3 2"],
-  ["E5", "0 2 × × × ×"],
-  ["G5", "3 5 × × × ×"],
-  ["A5", "5 7 × × × ×"],
-]);
 const noteNames = { E: "ми", G: "соль", A: "ля", B: "си" } as const;
 
 const stringNames = ["e", "B", "G", "D", "A", "E"];
@@ -295,30 +283,17 @@ export function LessonDiagram({ diagram }: { diagram: Diagram }) {
           }}
         />
       )}
-      <div
-        className="guitar-example-steps"
-        role="group"
-        aria-label={example.title}
-      >
-        {example.steps.map((step, index) => (
-          <button
-            type="button"
-            key={index}
-            aria-pressed={
-              active === index || (!hasAudio && active === null && index === 0)
-            }
-            aria-label={
-              hasAudio
-                ? `Шаг ${index + 1}: ${step.label === "—" ? "пауза" : step.label}${step.accent ? ", акцент" : ""}`
-                : step.label
-            }
-            className={step.accent ? "is-accent" : undefined}
-            onClick={() => select(index)}
-          >
-            {step.label}
-          </button>
-        ))}
-      </div>
+      {hasAudio ? (
+        <Tablature title={example.title} steps={example.steps} string={string} active={active} onSelect={select} />
+      ) : (
+        <div className="guitar-example-steps" role="group" aria-label={example.title}>
+          {example.steps.map((step, index) => (
+            <button type="button" key={index} aria-pressed={active === index || (active === null && index === 0)} onClick={() => select(index)}>
+              {step.label}
+            </button>
+          ))}
+        </div>
+      )}
       {hasAudio && (active !== null || fingering) && (
         <p className="guitar-step-detail">
           {step.fret !== undefined

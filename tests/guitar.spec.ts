@@ -26,6 +26,7 @@ test("каждый урок: раскрытие, варианты, шаги, г�
     await expect(page.getByRole("heading", { name: lesson.title, exact: true })).toBeVisible();
     const song = page.getByRole("region", { name: "Как это звучит в песне", exact: true });
     const example = songExamples[lesson.id];
+    await song.getByText("Справка о песне · привязка к тактам не проверена", { exact: true }).click();
     await expect(song.getByRole("link", { name: `${example.song[0]} · Songsterr`, exact: true })).toHaveAttribute("href", example.song[1]);
     await expect(song).toContainText(example.fragment);
     await expect(song).toContainText(example.listen);
@@ -58,6 +59,7 @@ test("каждый урок: раскрытие, варианты, шаги, г�
       }
       const steps = diagram.getByRole("group", { name: example.title, exact: true }).getByRole("button");
       await expect(steps).toHaveCount(example.steps.length);
+      await expect(diagram.getByRole("figure", { name: "Табулатура упражнения" })).toHaveCount(example.steps.some(step => step.pitches?.length) ? 1 : 0);
       for (const [i, step] of example.steps.entries()) {
         await steps.nth(i).press("Enter");
         await expect(steps.nth(i)).toHaveAttribute("aria-pressed", "true");
@@ -169,4 +171,69 @@ test("на телефоне работают содержание, навига�
   await expect(page.getByRole("navigation", { name: "Содержание курса" })).toBeHidden();
   await page.getByRole("button", { name: "Назад" }).click();
   await expect(page.getByRole("heading", { name: lessons[10].title })).toBeVisible();
+});
+
+test("табы показывают струны, длительности и следуют за плеером на телефоне", async ({ page }) => {
+  await page.setViewportSize({ width: 375, height: 812 });
+  const diagram = page.getByRole("region", { name: "Интерактивная схема" });
+  const tab = diagram.getByRole("figure", { name: "Табулатура упражнения" });
+  const chord = tab.getByRole("button", { name: "Шаг 1: Em", exact: true });
+  await expect(chord.locator(".guitar-tab-string")).toHaveText(["0", "0", "0", "2", "2", "0"]);
+  await expect(chord.locator(".guitar-tab-length")).toHaveText("4");
+  await tab.getByText("Как читать эти табы", { exact: true }).press("Enter");
+  await expect(tab).toContainText("первая, самая тонкая струна");
+  await diagram.getByRole("button", { name: "Послушать пример" }).click();
+  await expect(chord).toHaveAttribute("aria-pressed", "true");
+  await expect(tab.getByRole("button", { name: "Шаг 2: 0", exact: true })).toHaveAttribute("aria-pressed", "true", { timeout: 5000 });
+  await diagram.getByRole("button", { name: "Остановить" }).click();
+  await expect(tab.locator('[aria-pressed="true"]')).toHaveCount(0);
+  await tab.getByRole("button", { name: "Шаг 5: 3", exact: true }).press("Enter");
+  await expect.poll(() => tab.locator(".guitar-tab-scroll").evaluate(element => element.scrollLeft)).toBeGreaterThan(0);
+  await expect.poll(() => page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
+
+  await page.getByRole("button", { name: "Следующий урок" }).click();
+  await diagram.getByRole("button", { name: "Б · с задержкой", exact: true }).click();
+  await expect(tab.locator(".guitar-tab-event .guitar-tab-count")).toHaveText(["1", "3", "3 и", "4"]);
+  await expect(tab.locator(".guitar-tab-event .guitar-tab-length")).toHaveText(["2", "½", "½", "1"]);
+  const note = tab.getByRole("button", { name: "Шаг 3: 5", exact: true });
+  await note.press("Enter");
+  await expect(note).toHaveAttribute("aria-pressed", "true");
+  await expect(note.locator(".guitar-tab-string")).toHaveText(["5", "", "", "", "", ""]);
+});
+
+test("паузы и акценты видны в табах, смена урока останавливает воспроизведение", async ({ page }) => {
+  await page.getByRole("button", { name: /Основы тяжёлых риффов/ }).click();
+  await page.getByRole("button", { name: /Приглушение и пауза/ }).click();
+  const diagram = page.getByRole("region", { name: "Интерактивная схема" });
+  const tab = diagram.getByRole("figure", { name: "Табулатура упражнения" });
+  await diagram.getByRole("button", { name: "Пауза в конце", exact: true }).click();
+  const pause = tab.getByRole("button", { name: "Шаг 8: пауза", exact: true });
+  await expect(pause).toHaveAttribute("data-rest", "true");
+  await expect(pause.locator(".guitar-tab-length")).toHaveText("½");
+  await expect(pause.locator(".guitar-tab-string")).toHaveText(["", "", "—", "", "", ""]);
+  await diagram.getByRole("button", { name: "Послушать пример" }).click();
+  await page.getByRole("button", { name: "Следующий урок" }).click();
+  await expect(diagram.getByRole("button", { name: "Послушать пример" })).toBeVisible();
+  await expect(tab.locator('[aria-pressed="true"]')).toHaveCount(0);
+  await diagram.getByRole("button", { name: "3 + 3 + 2", exact: true }).click();
+  await expect(tab.locator('[data-accent="true"] .guitar-tab-count')).toHaveText(["1", "2 и", "4"]);
+});
+
+test("присланные фрагменты показаны без выдуманного ритма, справки свёрнуты", async ({ page }) => {
+  for (let id = 1; id <= 5; id++) {
+    const song = page.getByRole("region", { name: "Как это звучит в песне", exact: true });
+    const supplied = songExamples[id].supplied!;
+    await expect(song.getByRole("link", { name: /Songsterr/ })).toBeHidden();
+    const figure = song.getByRole("figure", { name: "Присланный фрагмент песни" });
+    await expect(figure.getByText(supplied.note, { exact: true })).toBeVisible();
+    await expect(figure.getByRole("button")).toHaveCount(0);
+    if (supplied.tab) {
+      await expect(figure.locator("pre")).toHaveText(supplied.tab);
+      await expect(figure).toContainText("Воспроизведение отключено");
+    } else {
+      await expect(figure.locator("pre")).toHaveCount(0);
+      await expect(figure).toContainText("Табы песни пока не предоставлены");
+    }
+    if (id < 5) await page.getByRole("button", { name: "Следующий урок" }).click();
+  }
 });

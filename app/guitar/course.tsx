@@ -117,14 +117,28 @@ function LessonPractice({ lesson }: { lesson: Lesson }) {
 }
 
 function LessonSong({ example }: { example: (typeof songExamples)[number] }) {
-  const { song: [title, url], fragment, listen, apply, source } = example;
+  const { song: [title, url], fragment, listen, apply, source, supplied } = example;
   return (
     <section className="guitar-panel guitar-practice guitar-theory" aria-labelledby="lesson-song-title">
       <h3 id="lesson-song-title"><strong>Как это звучит в песне</strong></h3>
-      <p><a className="underline underline-offset-2" href={url} target="_blank" rel="noreferrer">{title} · Songsterr</a> — {fragment}</p>
-      <p><strong>Что услышать. </strong>{listen}</p>
-      <p><strong>Как применить в своей песне. </strong>{apply}</p>
-      {source && <p><a className="underline underline-offset-2" href={source[1]} target="_blank" rel="noreferrer">{source[0]}</a></p>}
+      <p><strong>{title}</strong></p>
+      {supplied && (
+        <figure className="guitar-supplied-tab" aria-label="Присланный фрагмент песни">
+          <figcaption>{supplied.tab ? "Присланные табы · неполные данные" : "Табы песни пока не предоставлены"}</figcaption>
+          {supplied.tab && <pre tabIndex={0} role="region" aria-label="Текст присланной табулатуры"><code>{supplied.tab}</code></pre>}
+          <p className="guitar-caption">{supplied.note}</p>
+          {supplied.tab && <p className="guitar-caption">Текст сохранён как прислан. Воспроизведение отключено: точный ритм неизвестен. Это не проверенная транскрипция записи.</p>}
+          {supplied.source && <p className="guitar-caption"><a href={supplied.source[1]} target="_blank" rel="noreferrer">{supplied.source[0]}</a> · независимо не проверен.</p>}
+        </figure>
+      )}
+      <p><strong>Как применить в своей музыке. </strong>{apply}</p>
+      <details key={title + fragment} className="guitar-theory-detail">
+        <summary>Справка о песне · привязка к тактам не проверена</summary>
+        <p>Это прежние ориентиры курса, а не подтверждённый разбор присланных табов. Номера тактов могут отличаться в другой версии. Для выполнения урока достаточно учебного примера выше.</p>
+        <p><a className="underline underline-offset-2" href={url} target="_blank" rel="noreferrer">{title} · Songsterr</a> — {fragment}</p>
+        <p><strong>На что предлагалось обратить внимание. </strong>{listen}</p>
+        {source && <p><a className="underline underline-offset-2" href={source[1]} target="_blank" rel="noreferrer">{source[0]}</a></p>}
+      </details>
     </section>
   );
 }
